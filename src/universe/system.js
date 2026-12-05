@@ -169,6 +169,19 @@ function makeBody(key, name, type, seed, radius, position, rand, parent = null, 
   };
 }
 
+/**
+ * 種類・種・半径から、ランダムな星系と同じ規則で天体の定義を1つ作る (見た目の確認用ビューアーが使う)。
+ * 位置は星系の原点。scale が 'real' なら半径を REAL_SCALE 倍した実寸の天体にする (細かさの倍率も同じ)。
+ * 地形・大気の個体差は seed から決まる乱数で選ぶ。
+ */
+export function bodyDef(type, { seed = 1, radius = 400e3, scale = 'game', key = `body:${seed}` } = {}) {
+  const real = scale === 'real';
+  const S = real ? REAL_SCALE : 1;
+  const body = makeBody(key, `${TYPE_LABEL[type] || type} ${seed}`, type === 'city' ? 'terran' : type, seed >>> 0,
+    radius * S, [0, 0, 0], mulberry32(seed >>> 0), null, S, real);
+  return type === 'city' ? makeCity(body, mulberry32((seed ^ 0x6c8e9cf5) >>> 0)) : body;
+}
+
 const G = 6.674e-11; // 万有引力定数 (m³/kg/s²)
 
 /** 一様な密度 rho (kg/m³) の球の、半径 radius (m) の表面での重力 (m/s²)。g = (4/3) π G ρ R */

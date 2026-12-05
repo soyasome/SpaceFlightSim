@@ -22,8 +22,10 @@ python serve.py                                                # Python があ�
   `test` / `assert` / `near`)。結果はページと `window.testResults` (`{ total, failed }`) に出る。
   - 1つのファイルだけ動かす仕組みはない。絞りたいときは `tests.html` の `await import(...)` を一時的に減らす。
   - 新しいテストファイルは `tests/mN.test.js` として作り、`tests.html` に `await import` を1行足す
-    (足さないと実行されない)。ファイルは機能を足した段階ごと (M1〜M16。m16 は `assets/maps` の本物のマップを読む) に分かれている。
+    (足さないと実行されない)。ファイルは機能を足した段階ごと (M1〜M17。m16 は `assets/maps` の本物のマップを読む。m17 はビューアー) に分かれている。
 - 技術解説ページ: http://localhost:5173/docs/ (`docs/index.html`。図と動かせるデモつき)。
+- 見た目の確認用ビューアー: http://localhost:5173/viewer.html (`src/viewer/`)。惑星・恒星・オニール・シリンダーをゲームと同じクラスで描き、
+  パラメータを変えて自由なカメラで見る。コンソールの `viewer.*` も使える。新しい天体や構造物を足したら、ここにも対象を足す。
 - 動作確認はブラウザのコンソールの `debug.*` (`src/main.js`) を使う。`debug.goto` / `debug.near` / `debug.jumpTo` /
   `debug.spawn` / `debug.system()` / `debug.state()` など。一覧は README の「デバッグ」。
 

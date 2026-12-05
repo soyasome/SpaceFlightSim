@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STARWAKE ビューアー</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #cfe8ff;
+      font: 12px/1.5 system-ui, "Segoe UI", "Yu Gothic UI", sans-serif; }
+    #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+    #side { position: fixed; left: 0; top: 0; bottom: 0; width: 330px; overflow-y: auto; overflow-x: hidden; z-index: 2;
+      background: rgba(6, 14, 26, 0.86); border-right: 1px solid #1d3550; padding: 8px 10px 16px; box-sizing: border-box; }
+    #side.hidden { transform: translateX(-100%); }
+    #toggle { position: fixed; left: 334px; top: 8px; z-index: 3; }
+    #side.hidden + #toggle { left: 8px; }
+    h1 { font-size: 14px; letter-spacing: 0.12em; margin: 2px 0 6px; color: #8cf; }
+    h1 a { color: #6a9fc8; font-size: 11px; letter-spacing: 0; margin-left: 8px; }
+    .sec { border-top: 1px solid #1d3550; margin-top: 6px; padding-top: 2px; }
+    .sec summary { cursor: pointer; color: #8cf; font-weight: 600; padding: 3px 0; }
+    .row { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+    .row .lab { flex: 0 0 112px; color: #a9c4dc; }
+    .row > * { min-width: 0; }
+    .row.chk .lab { flex: 1; }
+    .row input[type=range] { flex: 1; min-width: 60px; }
+    .row select { flex: 1; background: #0c1a2c; color: #cfe8ff; border: 1px solid #2a4a6a; }
+    .num { width: 64px; background: #0c1a2c; color: #cfe8ff; border: 1px solid #2a4a6a; padding: 1px 3px; }
+    .vec { display: flex; gap: 3px; flex: 1; }
+    .vec .num { width: 0; flex: 1; }
+    .unit { color: #6a8aa8; font-size: 11px; white-space: nowrap; }
+    .note { color: #6a8aa8; font-size: 11px; margin: 4px 0; }
+    button, .btn { background: #12304d; color: #cfe8ff; border: 1px solid #2a5a85; border-radius: 3px;
+      padding: 3px 8px; margin: 3px 4px 3px 0; cursor: pointer; font: inherit; }
+    button:hover { background: #1a4166; }
+    #defText { width: 100%; height: 180px; box-sizing: border-box; background: #0c1a2c; color: #cfe8ff;
+      border: 1px solid #2a4a6a; font: 11px/1.35 Consolas, monospace; }
+    #info { position: fixed; right: 10px; bottom: 10px; z-index: 2; white-space: pre; pointer-events: none;
+      font: 12px/1.5 Consolas, monospace; background: rgba(0, 8, 16, 0.6); padding: 6px 10px; border-radius: 4px; }
+    #help { position: fixed; right: 10px; top: 10px; z-index: 2; pointer-events: none; text-align: right;
+      font-size: 11px; color: #8aa8c4; background: rgba(0, 8, 16, 0.5); padding: 4px 8px; border-radius: 4px; }
+    kbd { border: 1px solid #3a5a7a; border-radius: 3px; padding: 0 3px; font-size: 10px; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="view" tabindex="0"></canvas>
+  <div id="side">
+    <h1>STARWAKE ビューアー <a href="index.html">ゲームへ</a> <a href="docs/design-viewer.md">設計書</a></h1>
+    <div id="panel"></div>
+    <details class="sec">
+      <summary>天体の定義 (JSON)</summary>
+      <p class="note">今の惑星の定義 (system.js の形)。書き換えて「反映」で作り直す。</p>
+      <textarea id="defText" spellcheck="false"></textarea>
+      <button id="defApply" type="button">反映</button>
+      <button id="defCopy" type="button">コピー</button>
+    </details>
+  </div>
+  <button id="toggle" type="button" title="パネルを隠す / 出す (P)">≡</button>
+  <div id="help">
+    左ドラッグ 見回す / 回る ・ <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動 ・ <kbd>Space</kbd>/<kbd>E</kbd> 上 ・ <kbd>Ctrl</kbd>/<kbd>Q</kbd> 下<br>
+    ホイール 速さ (周回では距離) ・ <kbd>Shift</kbd> 5倍 ・ <kbd>Alt</kbd> 0.2倍 ・ <kbd>F</kbd> 自由飛行 / 周回 ・ <kbd>P</kbd> パネル
+  </div>
+  <div id="info"></div>
+  <script type="module">
+    const side = document.getElementById('side');
+    const toggle = () => side.classList.toggle('hidden');
+    document.getElementById('toggle').addEventListener('click', toggle);
+    window.addEventListener('keydown', (e) => {
+      const t = e.target;
+      if (e.code === 'KeyP' && !(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT'))) toggle();
+    });
+  </script>
+  <script type="module" src="src/viewer/viewer.js"></script>
+</body>
+</html>
