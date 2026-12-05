@@ -87,13 +87,13 @@ const TERRAIN_CASES = [
   { seed: 17, radius: 350e3, terrain: { type: 'lava', land: 0.0, cAmp: 1500, mAmp: 2500, hAmp: 200 } },
   { seed: 19, radius: 400e3, terrain: { type: 'city', land: 0.2, cAmp: 1600, mAmp: 1400, hAmp: 120 } },
 ];
-// [標高の合計, 色の合計, 街と森の合計]
+// [標高の合計, 色の合計, 街と森の合計]。渓谷を消したときに、渓谷のあった種類 (都市以外) の値を取り直した
 const TERRAIN_BEFORE = [
-  [695973.6235671813, 1341.4150898602602, 66.18105493912192],
-  [732189.7087237968, 1022.4431464009095, 0],
-  [-65339.77694613669, 628.0484062364881, 0],
-  [31144.899175052633, 2102.4721297960277, 0],
-  [257685.17788013926, 589.9322877364233, 0],
+  [708355.0365646256, 1341.4250315906772, 66.12143049606424],
+  [896049.8477393175, 1005.9051886067817, 0],
+  [-49185.84461058994, 630.9088500621624, 0],
+  [73599.91324081577, 2104.725875018858, 0],
+  [280829.6394848386, 590.1189875618165, 0],
   [447105.24273775995, 1385.865836100543, 157.61129431566832],
 ];
 
@@ -164,9 +164,13 @@ test('地形: 実寸 (半径 16 倍・細かさ 16 倍) でも、山の高さと
     const hr = real.max / game.max, rr = real.rough / game.rough;
     assert(hr > 0.7 && hr < 1.4, `${name}: 最高点 ${real.max.toFixed(0)} m (ゲーム用 ${game.max.toFixed(0)} m)`);
     assert(rr > 0.5 && rr < 2, `${name}: 1 km の起伏 ${real.rough.toFixed(1)} m (ゲーム用 ${game.rough.toFixed(1)} m)`);
-    // 倍率を掛けないと、模様が 16 倍に引き伸ばされて起伏がほとんどなくなる (倍率が効いていることの確認)
-    const naive = terrainStats(makeTerrain({ ...def, radius: R }), R, 300);
-    assert(naive.rough < real.rough * 0.7, `${name}: 倍率なしの起伏 ${naive.rough.toFixed(1)} m が実寸と変わらない`);
+    // 倍率を掛けないと、模様が 16 倍に引き伸ばされて起伏がほとんどなくなる (倍率が効いていることの確認)。
+    // クレーターは倍率がなくても小さいものが 1 km の起伏を作るので、比べるときは外す
+    const noCrater = { ...(def.terrain || {}), craters: 0 };
+    const naive = terrainStats(makeTerrain({ ...def, radius: R, terrain: noCrater }), R, 300);
+    const scaled = terrainStats(makeTerrain({ ...def, radius: R, detailScale: 16, terrain: noCrater }), R, 300);
+    assert(naive.rough < scaled.rough * 0.7,
+      `${name}: 倍率なしの起伏 ${naive.rough.toFixed(1)} m が倍率ありの ${scaled.rough.toFixed(1)} m と変わらない`);
   }
 });
 
