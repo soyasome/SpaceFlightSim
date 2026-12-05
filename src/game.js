@@ -23,6 +23,7 @@ import { SwarmView } from './render/swarm.js';
 import { nearestPanel, HIT_RADIUS } from './universe/swarm.js';
 import { HabitatView } from './render/habitat.js';
 import { hullContact } from './universe/habitat.js';
+import { glowTexture } from './render/sunGlow.js';
 
 const CAMERA_CLEARANCE = 1.2; // カメラが地面にめり込まないための最低高度 (m)
 const RESPAWN_TIME = 3.5; // 機体を失ってから復帰するまで (秒)
@@ -39,20 +40,6 @@ const smoothstep = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 const LADDER_STEPS = [-80, -70, -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60, 70, 80];
-
-function glowTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d');
-  const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-  grad.addColorStop(0, 'rgba(255,250,235,1)');
-  grad.addColorStop(0.08, 'rgba(255,240,200,0.85)');
-  grad.addColorStop(0.25, 'rgba(255,210,150,0.22)');
-  grad.addColorStop(1, 'rgba(255,180,120,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 256, 256);
-  return new THREE.CanvasTexture(c);
-}
 
 /**
  * ゲーム全体。

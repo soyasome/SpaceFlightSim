@@ -41,7 +41,16 @@ export function swarmCoverage(star) {
 export function makeSwarm(star, inner) {
   const coverage = swarmCoverage(star);
   if (!coverage) return null;
-  const rand = mulberry32((star.seed ^ 0x7a3d91b5) >>> 0);
+  return buildSwarm({ seed: star.seed, starRadius: star.radius, inner, coverage });
+}
+
+/**
+ * 被覆率を決めてスウォームの定義を作る (makeSwarm の中身。見た目の確認用ビューアーも使う)。
+ * @param seed 恒星の種、starRadius 恒星の半径 (m)、inner いちばん内側の惑星の軌道半径 (m)、coverage 被覆率
+ * @param radius 帯の半径 (m)。省くと恒星と inner から決める。指定しても乱数は同じ数だけ引く (帯の向きが変わらないように)
+ */
+export function buildSwarm({ seed, starRadius, inner, coverage, radius: fixedRadius }) {
+  const rand = mulberry32((seed ^ 0x7a3d91b5) >>> 0);
   const perLane = Math.floor((2 * Math.PI) / (SPACING * PANEL_SIZE));
   // 被覆率 ≒ パネルの総面積 / 球の面積 になるよう、列の総数を決める (半径によらない)
   const hexArea = 2.598 * PANEL_SIZE * PANEL_SIZE;
@@ -49,7 +58,8 @@ export function makeSwarm(star, inner) {
   const ringCount = Math.min(9, Math.max(3, Math.round(lanesTotal / 6)));
   // いちばん外側の帯 (半径 × RING_STEP 倍ずつ広がる) とパネルが、内側の惑星に届かないようにする
   const spread = 1 + RING_STEP * (ringCount - 1) + PANEL_SIZE;
-  const radius = Math.max(star.radius * 25, (inner * (0.5 + 0.2 * rand())) / spread);
+  const auto = Math.max(starRadius * 25, (inner * (0.5 + 0.2 * rand())) / spread);
+  const radius = fixedRadius ?? auto;
   const panel = radius * PANEL_SIZE;
   const rings = [];
   let left = lanesTotal;
@@ -67,7 +77,7 @@ export function makeSwarm(star, inner) {
     rings.push({ radius: radius * (1 + RING_STEP * k), u, v, w, lanes, perLane, offset: rand() * Math.PI * 2 });
   }
   const count = rings.reduce((s, r) => s + r.lanes * r.perLane, 0);
-  return { radius, panel, thickness: panel * THICKNESS, coverage, count, rings, seed: (star.seed ^ 0x5d1c) >>> 0 };
+  return { radius, panel, thickness: panel * THICKNESS, coverage, count, rings, seed: (seed ^ 0x5d1c) >>> 0 };
 }
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
