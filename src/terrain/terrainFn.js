@@ -41,40 +41,16 @@ const COVER = {
 };
 
 /**
- * 渓谷と段丘 (メサ) の種類ごとの設定。
- * canyon: 渓谷の網
- *   freq   網目の細かさ (大きいほど渓谷どうしの間隔が狭い)
- *   depth  深さ (m)
- *   floor  谷底の半幅 (m)
- *   wall   壁の水平方向の幅 (m)
- *   steps  壁の段の数。段ごとに「崖 → 平らな棚」をくり返す
- *   riser  段のうち崖が占める割合 (小さいほど崖が切り立つ)
- *   cover  渓谷のある地域の広さ (0..1)
- * mesa: 崖で囲まれた台地の重なり
+ * 台地 (メサ) の種類ごとの設定。崖で囲まれた台地の重なり。
  *   freq   台地の大きさ (大きいほど小さな台地がたくさん)
  *   tiers  段の数
  *   tier   1段の高さ (m)
  *   edge   崖の水平方向の半幅 (m)
  *   cover  台地のある地域の広さ (0..1)
  */
-const CLIFFS = {
-  desert: {
-    canyon: { freq: 5, depth: 1700, floor: 900, wall: 1800, steps: 4, riser: 0.3, cover: 0.65 },
-    mesa: { freq: 7, tiers: 3, tier: 260, edge: 40, cover: 0.55 },
-  },
-  rock: {
-    canyon: { freq: 4, depth: 650, floor: 300, wall: 600, steps: 1, riser: 0.35, cover: 0.4 },
-  },
-  ice: { // 細く深い割れ目
-    canyon: { freq: 6, depth: 1500, floor: 120, wall: 350, steps: 1, riser: 0.4, cover: 0.55 },
-  },
-  lava: {
-    canyon: { freq: 5, depth: 900, floor: 400, wall: 700, steps: 2, riser: 0.3, cover: 0.5 },
-    mesa: { freq: 6, tiers: 2, tier: 220, edge: 40, cover: 0.4 },
-  },
-  terran: { // 陸だけ。高緯度では谷底が海面より下まで削られてフィヨルドになる
-    canyon: { freq: 4.5, depth: 900, floor: 250, wall: 1000, steps: 3, riser: 0.3, cover: 0.45 },
-  },
+const MESAS = {
+  desert: { freq: 7, tiers: 3, tier: 260, edge: 40, cover: 0.55 },
+  lava: { freq: 6, tiers: 2, tier: 220, edge: 40, cover: 0.4 },
 };
 
 /**
@@ -84,7 +60,7 @@ const CLIFFS = {
  * def = { seed, radius, terrain?, detailScale? }
  *   detailScale  細かい模様の周波数に掛ける倍率 (省くと 1)。実寸の惑星 (半径がゲーム用の 16 倍) では 16 にする。
  *                ノイズは単位球の上で引くので、そのままでは半径に比例して模様が引き伸ばされる。
- *                大陸・山脈の分布・湿り気のような大きな模様は球に合わせて広げ、尾根・丘・細かい起伏・渓谷・台地・
+ *                大陸・山脈の分布・湿り気のような大きな模様は球に合わせて広げ、尾根・丘・細かい起伏・台地・
  *                色むら・街は周波数をこの倍率だけ上げて、m 単位の大きさを保つ (docs/design-real-scale.md の3章)
  * terrain = { type, land, cAmp, mAmp, hAmp, tint }
  *   type  'terran' 海洋 | 'desert' 砂漠 | 'ice' 氷 | 'lava' 溶岩 | 'rock' 岩石 (大気なし) | 'city' 都市
@@ -93,10 +69,10 @@ const CLIFFS = {
  *   cAmp, mAmp, hAmp  大陸・山脈・丘の高さ (m)
  *   tint  色合い [r, g, b] (掛け算)
  *   craters  クレーターの深さの倍率 (省くと種類ごとの既定値。0 でなし)
- *   canyons, mesas  渓谷・台地の倍率 (省くと 1。0 でなし。設定は種類ごとに CLIFFS)
+ *   mesas  台地の高さの倍率 (省くと 1。0 でなし。設定は種類ごとに MESAS)
  *   maps  本物の地形のマップの名前 { height?, cover?, albedo?, relief? } (src/terrain/maps.js。先に読み込んでおく)。
  *         height があると、大きな模様 (大陸・山脈の分布) をマップの標高に置き換え、
- *         マップの画素より細かい波長のノイズだけを足す。渓谷と台地は作らない。docs/design-earth-moon.md の 3章
+ *         マップの画素より細かい波長のノイズだけを足す。台地は作らない。docs/design-earth-moon.md の 3章
  *   heightScale  マップの標高に掛ける倍率 (省くと 1)
  */
 export function makeTerrain(def) {
@@ -259,14 +235,12 @@ export function makeTerrain(def) {
     return sum;
   }
 
-  // --- 渓谷と台地 ---
-  // どちらも「なめらかなノイズの等値線」に沿って崖を立てる。
+  // --- 台地 ---
+  // 「なめらかなノイズの等値線」に沿って崖を立てる。
   // 等値線までの距離を (値 ÷ 勾配の大きさ) で m 単位に直すので、ノイズがゆるやかな所でも
   // 急な所でも、崖の幅 (= 急さ) を m で指定どおりにできる。
   // 崖の幅は minWL より細くしない。粗いメッシュでは崖がなだらかになるが、形はずれない。
-  const CL = CLIFFS[type] || {};
-  const canyonCfg = CL.canyon && !hMap && (T.canyons ?? 1) > 0 ? { ...CL.canyon, depth: CL.canyon.depth * (T.canyons ?? 1) } : null;
-  const mesaCfg = CL.mesa && !hMap && (T.mesas ?? 1) > 0 ? { ...CL.mesa, tier: CL.mesa.tier * (T.mesas ?? 1) } : null;
+  const mesaCfg = MESAS[type] && !hMap && (T.mesas ?? 1) > 0 ? { ...MESAS[type], tier: MESAS[type].tier * (T.mesas ?? 1) } : null;
   const _fd = [0, 0, 0, 0];
 
   /** fbm の値と勾配 (入力座標についての偏微分) を out = [値, ∂x, ∂y, ∂z] に入れる。 */
@@ -296,62 +270,6 @@ export function makeTerrain(def) {
     return ((out[0] - level) / g) * R;
   }
 
-  /**
-   * 段のある壁の高さの割合 (0 = 谷底, 1 = 縁)。u: 壁の中での位置 (0 = 谷底側, 1 = 縁)。
-   * 段ごとに、内側で崖が立ち上がり、外側は少し傾いた棚になる。
-   */
-  function stairs(u, steps, riser, segW, minWL) {
-    if (u <= 0) return 0;
-    if (u >= 1) return 1;
-    const q = u * steps;
-    const i = Math.floor(q), f = q - i;
-    // 崖は minWL の2倍 (頂点4つぶん) より細くしない。それより細いと、崖が頂点の格子を
-    // ジグザグに横切って櫛のような縞が出る。(代わりに、細かさの違うチャンクの境目で
-    // 崖の形が少し食い違う)
-    const r = Math.min(1, Math.max(riser, (2 * minWL) / segW));
-    const s = lerp(smooth(0, r, f), f, 0.15);
-    const stepped = (i + s) / steps;
-    // 段そのものがメッシュより細かいときは、ただの斜面にする
-    const blend = smooth(0.25, 0.5, minWL / segW);
-    return lerp(stepped, smooth(0, 1, u), blend);
-  }
-
-  /** 1つの渓谷の網が削る深さ (m, 0 以上)。 */
-  function canyonNet(px, py, pz, x, y, z, freq, depth, floor, wall, steps, riser, minWL) {
-    fbmD(px * freq, py * freq, pz * freq, 3, _fd);
-    const d = Math.abs(isoDist(_fd, freq, 0, x, y, z));
-    if (d >= floor + wall) return 0;
-    if (d <= floor) return depth;
-    const u = (d - floor) / wall;
-    return depth * (1 - stairs(u, steps, riser, wall / steps, minWL));
-  }
-
-  /** 渓谷が削る深さ (m, 0 以上)。 */
-  function canyons(x, y, z, minWL) {
-    const C = canyonCfg;
-    // 渓谷のある地域
-    const t = 0.6 * (0.5 - C.cover); // ノイズがこれを超える割合がおよそ cover
-    const region = smooth(t - 0.1, t + 0.1, fbm(x * 1.3 + 41.7, y * 1.3 - 12.3, z * 1.3 + 6.1, 2));
-    if (region < 0.001) return 0;
-    // 渓谷を蛇行させる (うねりの大きさも m 単位で保つ)
-    const W = 0.06 / S, f3 = 3 * S;
-    const px = x + W * fbm(x * f3 + 7.7, y * f3 + 1.4, z * f3 - 9.2, 2);
-    const py = y + W * fbm(x * f3 - 3.3, y * f3 + 8.8, z * f3 + 2.6, 2);
-    const pz = z + W * fbm(x * f3 + 5.1, y * f3 - 6.4, z * f3 + 13.9, 2);
-    // 場所ごとに深さと幅を変える
-    const f9 = 9 * S, f11 = 11 * S;
-    const v1 = 0.5 + 0.5 * n.noise(x * f9 + 2.2, y * f9 + 17.5, z * f9 - 4.4);
-    const v2 = 0.5 + 0.5 * n.noise(x * f11 - 8.1, y * f11 + 3.9, z * f11 + 12.7);
-    const depth = C.depth * (0.55 + 0.7 * v1);
-    const floor = C.floor * (0.5 + 0.9 * v2);
-    const wall = C.wall * (0.7 + 0.6 * v1);
-    // 本流と、その半分ほどの深さの支流。重なった所は深い方を取る
-    const main = canyonNet(px + 3.7, py - 1.9, pz + 8.3, x, y, z, C.freq * S, depth, floor, wall, C.steps, C.riser, minWL);
-    const side = canyonNet(px - 6.1, py + 4.4, pz - 2.8, x, y, z, C.freq * 2.6 * S, depth * 0.5, floor * 0.4, wall * 0.6,
-      Math.max(1, C.steps - 1), C.riser, minWL);
-    return Math.max(main, side) * region;
-  }
-
   /** 台地が持ち上げる高さ (m, 0 以上)。 */
   function mesas(x, y, z, minWL) {
     const M = mesaCfg;
@@ -360,7 +278,9 @@ export function makeTerrain(def) {
     if (region < 0.001) return 0;
     const f = M.freq * S;
     fbmD(x * f + 17.3, y * f - 5.5, z * f + 2.9, 3, _fd);
-    const w = Math.max(M.edge, minWL); // 崖の幅 2w は頂点4つぶん以上 (渓谷の段と同じ理由)
+    // 崖の幅 2w は頂点4つぶん (minWL の2倍) 以上にする。それより細いと、崖が頂点の格子を
+    // ジグザグに横切って櫛のような縞が出る
+    const w = Math.max(M.edge, minWL);
     let sum = 0;
     for (let k = 0; k < M.tiers; k++) {
       const d = isoDist(_fd, f, -0.05 + k * 0.17, x, y, z);
@@ -411,21 +331,6 @@ export function makeTerrain(def) {
     }
 
     if (mesaCfg) h += mesas(x, y, z, minWL);
-    if (canyonCfg) {
-      let carve = canyons(x, y, z, minWL);
-      if (type === 'terran') carve *= smooth(0.03, 0.2, land); // 海底は削らない
-      if (carve > 0) {
-        const cut = h - carve;
-        if (type === 'terran') {
-          // 谷底が海面より下になるのは高緯度 (フィヨルド) だけ。それ以外は乾いた谷にする
-          const lat = Math.abs(y);
-          const lowest = lerp(8, -450, smooth(0.6, 0.78, lat));
-          h = Math.max(cut, Math.min(h, lowest));
-        } else {
-          h = cut;
-        }
-      }
-    }
     if (craterAmount > 0) h += craters(x, y, z, minWL) * craterAmount;
     return h;
   }

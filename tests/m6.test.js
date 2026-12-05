@@ -92,36 +92,30 @@ test('地形: 崖があっても標高は連続 (ずらす距離を縮めれば�
   }
 });
 
-test('渓谷・台地: 砂漠には深い渓谷と高い台地があり、崖は切り立っている', () => {
+test('台地: 砂漠には高い台地があり、崖は切り立っている。渓谷は作らない', () => {
   const R = 330e3;
   const base = { type: 'desert', land: 0.45, cAmp: 2400, mAmp: 7500, hAmp: 380 };
   const t = makeTerrain({ seed: 77, radius: R, terrain: base });
-  const plain = makeTerrain({ seed: 77, radius: R, terrain: { ...base, canyons: 0, mesas: 0 } });
-  let deepest = 0, highest = 0, steepest = 0, carved = 0;
+  const plain = makeTerrain({ seed: 77, radius: R, terrain: { ...base, mesas: 0 } });
+  // 前は渓谷の倍率だった canyons を渡しても、地形は変わらない
+  const old = makeTerrain({ seed: 77, radius: R, terrain: { ...base, canyons: 3 } });
+  let deepest = 0, highest = 0, steepest = 0;
   const N = 6000;
   sphere(N, (x, y, z) => {
-    const d = t.height(x, y, z, 1) - plain.height(x, y, z, 1);
+    const h = t.height(x, y, z, 1);
+    const d = h - plain.height(x, y, z, 1);
     deepest = Math.min(deepest, d);
     highest = Math.max(highest, d);
-    if (d < -100) carved++;
+    assert(old.height(x, y, z, 1) === h, 'canyons で地形が変わった');
     // 崖の上では 20 m ずらすと高さが大きく変わる
     steepest = Math.max(steepest, stepDiff(t, R, x, y, z, 20) / 20);
   });
-  assert(deepest < -800, `渓谷が浅い: ${deepest.toFixed(0)} m`);
   assert(highest > 300, `台地が低い: ${highest.toFixed(0)} m`);
-  assert(carved > N * 0.03 && carved < N * 0.6, `渓谷の割合: ${(carved / N).toFixed(3)}`);
-  assert(steepest > 3, `崖がなだらか (最大の傾き ${steepest.toFixed(2)})`);
-
-  // 0 を指定すれば消える。海洋惑星の海底は削られない
-  const ocean = makeTerrain({ seed: 77, radius: R });
-  const flat = makeTerrain({ seed: 77, radius: R, terrain: { type: 'terran', land: 0.05, cAmp: 2800, mAmp: 6500, hAmp: 320, canyons: 0 } });
-  sphere(2000, (x, y, z) => {
-    const a = flat.height(x, y, z, 50);
-    if (a < -50) assert(ocean.height(x, y, z, 50) === a, '海底が削られた');
-  });
+  assert(deepest > -1e-6, `台地で地面が下がった: ${deepest.toFixed(1)} m`);
+  assert(steepest > 2, `崖がなだらか (最大の傾き ${steepest.toFixed(2)})`);
 });
 
-test('渓谷・台地: 細部を省いても大きな形は変わらない', () => {
+test('台地: 細部を省いても大きな形は変わらない', () => {
   for (const type of ['desert', 'ice', 'lava', 'terran']) {
     const t = makeTerrain({ seed: 9, radius: 300e3, terrain: { type, land: 0.3, cAmp: 2400, mAmp: 6000, hAmp: 380 } });
     let worst = 0;

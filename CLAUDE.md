@@ -73,7 +73,7 @@ python serve.py                                                # Python があ�
 - 機体・武器・敵機の数値: `src/flight/shipParams.js` (`FIGHTER`, `weapons`, `RAIDER`, `GUNSHIP`, `gunGimbal`)
 - 巡航の速度則: `src/flight/cruise.js` の 4 つの数字
 - 敵の腕前と判断: `src/combat/ai.js` (敵は自機と同じ `Ship` を、人間と同じ操縦入力で飛ばす)。哨戒隊の構成: `src/combat/combat.js` の `zones`
-- 渓谷と台地の種類: `src/terrain/terrainFn.js` の `CLIFFS`
+- 台地 (メサ) の種類: `src/terrain/terrainFn.js` の `MESAS`
 - 設定項目: `src/core/settings.js` の `SETTING_DEFS` に1行足すとメニューに出て localStorage に保存される
 
 ## 進め方の慣習
