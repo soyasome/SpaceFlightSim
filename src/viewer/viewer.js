@@ -583,12 +583,11 @@ function planetItems() {
         defRange('terrain.mAmp', '山脈の高さ', { min: 0, max: big(T.mAmp, 15000), unit: 'm', fallback: DEFAULT_TERRAIN.mAmp }),
         defRange('terrain.hAmp', '丘の高さ', { min: 0, max: big(T.hAmp, 1500), unit: 'm', fallback: DEFAULT_TERRAIN.hAmp }),
         defRange('terrain.craters', 'クレーター', { min: 0, max: 3, step: 0.05, fallback: () => CRATER_DEFAULT[type] ?? 0 }),
-        defRange('terrain.canyons', '渓谷', { min: 0, max: 3, step: 0.05, fallback: 1 }),
         defRange('terrain.mesas', '台地', { min: 0, max: 3, step: 0.05, fallback: 1 }),
         defVec('terrain.tint', '色合い (掛け算)', 'vec3', { step: 0.01, digits: 2 }),
         T.maps ? defRange('terrain.heightScale', 'マップの標高の倍率', { min: 0, max: 3, step: 0.01, fallback: 1 }) : null,
         defRange('detailScale', '細かさの倍率', { min: 1, max: 32, step: 0.5, fallback: 1 }),
-        { kind: 'note', text: '渓谷・台地は種類ごとに設定がある (terrainFn.js の CLIFFS)。マップを使う天体では作らない。' },
+        { kind: 'note', text: '台地は砂漠と溶岩の惑星にある (terrainFn.js の MESAS)。マップを使う天体では作らない。' },
       ],
     });
   } else {
